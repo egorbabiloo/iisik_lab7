@@ -1,0 +1,85 @@
+syntax = "proto3";
+
+package delivery.route.v1;
+
+service RouteService {
+  // Запрос на расчет маршрута и разбиение на этапы
+  rpc BuildRoute(BuildRouteRequest) returns (BuildRouteResponse);
+
+  // Получение этапов маршрута по ID отправления
+  rpc GetRouteByShipmentId(GetRouteRequest) returns (RouteDetailsResponse);
+
+  // Обновление статуса конкретного этапа
+  rpc UpdateStageStatus(UpdateStageStatusRequest) returns (RouteStageResponse);
+
+  // Дополнительные RPC для шлюза
+  rpc GetRouteById(GetRouteByIdRequest) returns (RouteDetailsResponse);
+  rpc GetStagesByRouteId(GetStagesByRouteIdRequest) returns (GetStagesByRouteIdResponse);
+}
+
+message BuildRouteRequest {
+  string shipment_id = 1;
+  string origin_city = 2;
+  string dest_city = 3;
+  double origin_lat = 4;
+  double origin_lon = 5;
+  double dest_lat = 6;
+  double dest_lon = 7;
+}
+
+message StageInfo {
+  string stage_id = 1;
+  int32 stage_order = 2;
+  string stage_type = 3; // PICKUP, MAIN_TRANSIT, LAST_MILE
+  string origin_point = 4;
+  string dest_point = 5;
+  string status = 6;
+  string planned_start = 7;
+  string planned_end = 8;
+}
+
+message BuildRouteResponse {
+  string route_id = 1;
+  string shipment_id = 2;
+  double total_distance_km = 3;
+  int32 estimated_duration_min = 4;
+  repeated StageInfo stages = 5;
+}
+
+message GetRouteRequest {
+  string shipment_id = 1;
+}
+
+message GetRouteByIdRequest {
+  string route_id = 1;
+}
+
+message GetStagesByRouteIdRequest {
+  string route_id = 1;
+}
+
+message GetStagesByRouteIdResponse {
+  repeated StageInfo stages = 1;
+}
+
+message RouteDetailsResponse {
+  string route_id = 1;
+  string shipment_id = 2;
+  double total_distance_km = 3;
+  int32 current_stage_order = 4;
+  string status = 5;
+  repeated StageInfo stages = 6;
+  int32 estimated_duration_min = 7;
+  string created_at = 8;
+  bool found = 9;
+}
+
+message UpdateStageStatusRequest {
+  string stage_id = 1;
+  string status = 2; // IN_PROGRESS, COMPLETED
+}
+
+message RouteStageResponse {
+  string stage_id = 1;
+  bool success = 2;
+}

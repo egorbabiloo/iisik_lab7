@@ -1,0 +1,79 @@
+syntax = "proto3";
+
+package delivery.analytics.v1;
+
+service AnalyticsService {
+  rpc GetAnalyticsSummary(GetAnalyticsSummaryRequest) returns (AnalyticsSummaryResponse);
+  rpc ListStreamEvents(ListStreamEventsRequest) returns (ListStreamEventsResponse);
+  rpc GetDailyStats(GetDailyStatsRequest) returns (GetDailyStatsResponse);
+}
+
+message AnalyticsActorContext {
+  string user_id = 1;
+  string email = 2;
+  string role = 3;
+  string session_id = 4;
+  string account_status = 5;
+}
+
+message GetAnalyticsSummaryRequest {
+  string start_date = 1;
+  string end_date = 2;
+  AnalyticsActorContext actor = 3;
+}
+
+message AnalyticsSummaryResponse {
+  string period_start = 1;
+  string period_end = 2;
+  int32 total_shipments = 3;
+  int32 delivered_shipments = 4;
+  double total_revenue = 5;
+  double average_delivery_duration_min = 6;
+  double sla_compliance_rate = 7;
+  double avg_delivery_duration_hours = 8;
+}
+
+message ListStreamEventsRequest {
+  string event_type = 1;
+  string shipment_id = 2;
+  int32 limit = 3;
+}
+
+message StreamEventItem {
+  string event_id = 1;
+  string event_time = 2;
+  string event_type = 3;
+  string shipment_id = 4;
+  string client_id = 5;
+  string tariff_id = 6;
+  double weight_kg = 7;
+  double price = 8;
+  string origin_city = 9;
+  string dest_city = 10;
+  double total_distance_km = 11;
+  string courier_id = 12;
+  bool is_delayed = 13;
+}
+
+message ListStreamEventsResponse {
+  repeated StreamEventItem events = 1;
+}
+
+message GetDailyStatsRequest {
+  string start_date = 1;
+  string end_date = 2;
+}
+
+message DailyStatsItem {
+  string report_date = 1;
+  string tariff_code = 2;
+  int32 shipments_count = 3;
+  int32 delivered_count = 4;
+  double total_revenue = 5;
+  double avg_delivery_time_min = 6;
+  double sla_compliance_rate = 7;
+}
+
+message GetDailyStatsResponse {
+  repeated DailyStatsItem stats = 1;
+}

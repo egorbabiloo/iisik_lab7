@@ -1,0 +1,291 @@
+{
+  "grpc_ports": {
+    "user": 51051,
+    "tariff": 51052,
+    "courier": 51053,
+    "route": 51054,
+    "delivery": 51055,
+    "shipment": 51056,
+    "analytics": 51057
+  },
+  "kafka_topics": [
+    "shipment.created",
+    "route.built",
+    "delivery.assigned",
+    "delivery.status_changed",
+    "delivery.completed",
+    "courier.location_updated"
+  ],
+  "direct_grpc_calculate_price": {
+    "tariffId": "7e4f1a20-3342-4f10-91ab-6b1e7c9f8001",
+    "tariffName": "Стандарт",
+    "basePrice": 5.0,
+    "weightPrice": 4.5,
+    "distancePrice": 17.5,
+    "totalPrice": 27.0,
+    "estimatedDeliveryDays": 3
+  },
+  "scenario1_create_shipment": {
+    "query": "mutation CreateShipmentDemo($input: CreateShipmentInput!) {\n          createShipment(input: $input) {\n            id\n            trackingNumber\n            calculatedPrice\n            currentStatus\n            route {\n              id\n              totalDistanceKm\n              status\n              stages { stageOrder stageType originPoint destPoint status }\n            }\n            activeDelivery {\n              id\n              deliveryType\n              status\n            }\n          }\n        }",
+    "response": {
+      "data": {
+        "createShipment": {
+          "id": "de8ec7eb-8386-4e77-b43d-c7514daae2d1",
+          "trackingNumber": "PKG-BY-2026-4348F4",
+          "calculatedPrice": "27.0",
+          "currentStatus": "CREATED",
+          "route": {
+            "id": "629ea900-eb0f-4911-825c-87e2e6ee625c",
+            "totalDistanceKm": 325.06,
+            "status": "ACTIVE",
+            "stages": [
+              {
+                "stageOrder": 1,
+                "stageType": "PICKUP",
+                "originPoint": "Минск, пр-т Независимости, 58",
+                "destPoint": "Сортировочный хаб Минск",
+                "status": "PENDING"
+              },
+              {
+                "stageOrder": 2,
+                "stageType": "MAIN_TRANSIT",
+                "originPoint": "Хаб Минск",
+                "destPoint": "Хаб Гомель",
+                "status": "PENDING"
+              },
+              {
+                "stageOrder": 3,
+                "stageType": "LAST_MILE",
+                "originPoint": "Хаб Гомель",
+                "destPoint": "Гомель, ул. Советская, 30",
+                "status": "PENDING"
+              }
+            ]
+          },
+          "activeDelivery": {
+            "id": "0c0794f2-8dff-4bd9-9ad8-b13fad7acda2",
+            "deliveryType": "FIRST_MILE_PICKUP",
+            "status": "PENDING_ASSIGNMENT"
+          }
+        }
+      }
+    },
+    "kafka_shipment_created": {
+      "eventId": "0c04c10c-0126-43c3-8585-64f60e76eecf",
+      "eventType": "ShipmentCreatedEvent",
+      "timestamp": "2026-11-22T15:53:25.458125Z",
+      "payload": {
+        "shipmentId": "de8ec7eb-8386-4e77-b43d-c7514daae2d1",
+        "trackingNumber": "PKG-BY-2026-4348F4",
+        "clientId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "tariffId": "7e4f1a20-3342-4f10-91ab-6b1e7c9f8001",
+        "weightKg": 3.0,
+        "originCity": "Минск",
+        "originAddress": "пр-т Независимости, 58",
+        "originLat": 53.9006,
+        "originLon": 27.559,
+        "destCity": "Гомель",
+        "destAddress": "ул. Советская, 30",
+        "destLat": 52.0976,
+        "destLon": 23.7341,
+        "calculatedPrice": 27.0,
+        "recipientName": "Сидоров А.В.",
+        "recipientPhone": "+375295551122"
+      }
+    },
+    "kafka_route_built": {
+      "eventId": "865d877c-bdb3-4ac2-a471-16877a10fcc0",
+      "eventType": "RouteBuiltEvent",
+      "timestamp": "2026-11-22T15:53:25.525110Z",
+      "payload": {
+        "routeId": "629ea900-eb0f-4911-825c-87e2e6ee625c",
+        "shipmentId": "de8ec7eb-8386-4e77-b43d-c7514daae2d1",
+        "totalDistanceKm": 325.06,
+        "estimatedDurationMin": 357,
+        "firstStageId": "19a7cd10-8fdc-4068-a693-1ffb4d7e5c10",
+        "firstStageType": "PICKUP"
+      }
+    }
+  },
+  "scenario2_assign_courier": {
+    "query": "mutation AssignCourierDemo($input: AssignCourierInput!) {\n          assignCourier(input: $input) {\n            id\n            status\n            courier { id transportType currentStatus }\n          }\n        }",
+    "response": {
+      "data": {
+        "assignCourier": {
+          "id": "0c0794f2-8dff-4bd9-9ad8-b13fad7acda2",
+          "status": "ASSIGNED",
+          "courier": {
+            "id": "88776655-4433-2211-00aa-bbccddeeff11",
+            "transportType": "CAR",
+            "currentStatus": "BUSY"
+          }
+        }
+      }
+    },
+    "kafka_delivery_assigned": {
+      "eventId": "037324d7-715e-48ad-9b0b-27478050c028",
+      "eventType": "DeliveryAssignedEvent",
+      "timestamp": "2026-11-22T15:53:26.283268Z",
+      "payload": {
+        "deliveryId": "0c0794f2-8dff-4bd9-9ad8-b13fad7acda2",
+        "shipmentId": "de8ec7eb-8386-4e77-b43d-c7514daae2d1",
+        "courierId": "88776655-4433-2211-00aa-bbccddeeff11",
+        "clientId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "tariffId": "7e4f1a20-3342-4f10-91ab-6b1e7c9f8001",
+        "weightKg": 3.0,
+        "price": 27.0,
+        "originCity": "Минск",
+        "destCity": "Гомель",
+        "deliveryType": "FIRST_MILE_PICKUP"
+      }
+    }
+  },
+  "scenario3_checkpoint_and_location": {
+    "checkpoint_query": "mutation CheckpointDemo($input: UpdateDeliveryCheckpointInput!) {\n          updateDeliveryCheckpoint(input: $input) {\n            id\n            status\n            locationName\n            notes\n          }\n        }",
+    "checkpoint_response": {
+      "data": {
+        "updateDeliveryCheckpoint": {
+          "id": "5859e1e5-339d-4e97-bac9-214bc26f5de2",
+          "status": "PICKED_UP",
+          "locationName": "г. Минск, пр-т Независимости, 58",
+          "notes": "Груз принят курьером"
+        }
+      }
+    },
+    "location_response": {
+      "data": {
+        "updateCourierLocation": true
+      }
+    },
+    "kafka_delivery_status_changed": {
+      "eventId": "5b68fc41-d434-491e-a452-007744d8089b",
+      "eventType": "DeliveryStatusChangedEvent",
+      "timestamp": "2026-11-22T15:53:26.656902Z",
+      "payload": {
+        "deliveryId": "0c0794f2-8dff-4bd9-9ad8-b13fad7acda2",
+        "shipmentId": "de8ec7eb-8386-4e77-b43d-c7514daae2d1",
+        "courierId": "88776655-4433-2211-00aa-bbccddeeff11",
+        "clientId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "tariffId": "7e4f1a20-3342-4f10-91ab-6b1e7c9f8001",
+        "weightKg": 3.0,
+        "price": 27.0,
+        "originCity": "Минск",
+        "destCity": "Гомель",
+        "newStatus": "PICKED_UP",
+        "locationName": "г. Минск, пр-т Независимости, 58"
+      }
+    },
+    "kafka_courier_location_updated": {
+      "eventId": "c5595f82-c520-4f51-9baf-958570b21d04",
+      "eventType": "CourierLocationUpdatedEvent",
+      "timestamp": "2026-11-22T15:53:26.694961Z",
+      "payload": {
+        "courierId": "88776655-4433-2211-00aa-bbccddeeff11",
+        "latitude": 53.9182,
+        "longitude": 27.5905
+      }
+    }
+  },
+  "scenario4_complete_and_tracking": {
+    "complete_query": "mutation CompleteDemo($input: VerifyDeliveryCodeInput!) {\n          verifyAndCompleteDelivery(input: $input) {\n            id\n            status\n            actualDeliveredAt\n          }\n        }",
+    "complete_response": {
+      "data": {
+        "verifyAndCompleteDelivery": {
+          "id": "0c0794f2-8dff-4bd9-9ad8-b13fad7acda2",
+          "status": "DELIVERED",
+          "actualDeliveredAt": "2026-11-22T18:53:27.366777+03:00"
+        }
+      }
+    },
+    "tracking_query": "query TrackDemo($tn: String!) {\n          tracking(trackingNumber: $tn) {\n            trackingNumber\n            status\n            originCity\n            destCity\n            courierLat\n            courierLon\n            events { status locationName description }\n          }\n        }",
+    "tracking_response": {
+      "data": {
+        "tracking": {
+          "trackingNumber": "PKG-BY-2026-4348F4",
+          "status": "DELIVERED",
+          "originCity": "Минск",
+          "destCity": "Гомель",
+          "courierLat": 53.9182,
+          "courierLon": 27.5905,
+          "events": [
+            {
+              "status": "PICKED_UP",
+              "locationName": "г. Минск, пр-т Независимости, 58",
+              "description": "Груз принят курьером"
+            },
+            {
+              "status": "DELIVERED",
+              "locationName": "Recipient Address",
+              "description": "Successfully handed over to recipient via verified OTP code"
+            }
+          ]
+        }
+      }
+    },
+    "kafka_delivery_completed": {
+      "eventId": "f19ef320-15ea-40df-8bcb-6ca3440899c8",
+      "eventType": "DeliveryCompletedEvent",
+      "timestamp": "2026-11-22T15:53:27.407459Z",
+      "payload": {
+        "deliveryId": "0c0794f2-8dff-4bd9-9ad8-b13fad7acda2",
+        "shipmentId": "de8ec7eb-8386-4e77-b43d-c7514daae2d1",
+        "courierId": "88776655-4433-2211-00aa-bbccddeeff11",
+        "clientId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "tariffId": "7e4f1a20-3342-4f10-91ab-6b1e7c9f8001",
+        "weightKg": 3.0,
+        "price": 27.0,
+        "originCity": "Минск",
+        "destCity": "Гомель",
+        "deliveredAt": "2026-11-22T18:53:27.366777+03:00"
+      }
+    },
+    "analytics_events": [
+      {
+        "event_type": "CREATED",
+        "origin_city": "Минск",
+        "dest_city": "Гомель",
+        "price": 27.0
+      },
+      {
+        "event_type": "ASSIGNED",
+        "origin_city": "Минск",
+        "dest_city": "Гомель",
+        "price": 27.0
+      },
+      {
+        "event_type": "PICKED_UP",
+        "origin_city": "Минск",
+        "dest_city": "Гомель",
+        "price": 27.0
+      },
+      {
+        "event_type": "DELIVERED",
+        "origin_city": "Минск",
+        "dest_city": "Гомель",
+        "price": 27.0
+      }
+    ],
+    "notifications": [
+      {
+        "channel": "SMS",
+        "subject": "Посылка доставлена",
+        "status": "SENT"
+      },
+      {
+        "channel": "PUSH",
+        "subject": "Статус доставки: PICKED_UP",
+        "status": "SENT"
+      },
+      {
+        "channel": "PUSH",
+        "subject": "Назначено новое задание доставки",
+        "status": "SENT"
+      },
+      {
+        "channel": "SMS",
+        "subject": "Заказ PKG-BY-2026-4348F4 оформлен",
+        "status": "SENT"
+      }
+    ]
+  }
+}

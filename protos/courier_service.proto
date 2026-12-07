@@ -1,0 +1,152 @@
+syntax = "proto3";
+
+package delivery.courier.v1;
+
+service CourierService {
+  // Проверка доступности курьера принять задачу
+  rpc CheckCourierAvailability(CheckAvailabilityRequest) returns (CheckAvailabilityResponse);
+
+  // Перевод курьера в статус BUSY при назначении
+  rpc SetCourierBusy(SetCourierBusyRequest) returns (CourierStatusResponse);
+
+  // Освобождение курьера (статус AVAILABLE) после вручения
+  rpc ReleaseCourier(ReleaseCourierRequest) returns (CourierStatusResponse);
+
+  // Получение актуальных GPS-координат курьера
+  rpc GetCourierLocation(GetCourierLocationRequest) returns (CourierLocationResponse);
+
+  // Дополнительные RPC для полного покрытия GraphQL API
+  rpc GetCourierById(GetCourierByIdRequest) returns (CourierResponse);
+  rpc GetCourierByUserId(GetCourierByUserIdRequest) returns (CourierResponse);
+  rpc ListCouriers(ListCouriersRequest) returns (ListCouriersResponse);
+  rpc FilterAndSortCouriers(FilterAndSortCouriersRequest) returns (ListCouriersResponse);
+  rpc UpdateCourierStatus(UpdateCourierStatusRequest) returns (CourierResponse);
+  rpc UpdateCourierLocation(UpdateCourierLocationRequest) returns (UpdateCourierLocationResponse);
+  rpc GetPerformanceStats(GetPerformanceStatsRequest) returns (PerformanceStatsResponse);
+}
+
+message ActorContext {
+  string user_id = 1;
+  string email = 2;
+  string role = 3;
+  string session_id = 4;
+  string account_status = 5;
+}
+
+message CheckAvailabilityRequest {
+  string courier_id = 1;
+  double parcel_weight_kg = 2;
+}
+
+message CheckAvailabilityResponse {
+  string courier_id = 1;
+  bool is_available = 2;
+  string current_status = 3; // AVAILABLE, BUSY, OFFLINE
+  double max_payload_kg = 4;
+}
+
+message SetCourierBusyRequest {
+  string courier_id = 1;
+}
+
+message ReleaseCourierRequest {
+  string courier_id = 1;
+  bool increment_deliveries = 2;
+}
+
+message CourierStatusResponse {
+  string courier_id = 1;
+  string updated_status = 2;
+  bool success = 3;
+}
+
+message GetCourierLocationRequest {
+  string courier_id = 1;
+}
+
+message CourierLocationResponse {
+  string courier_id = 1;
+  double latitude = 2;
+  double longitude = 3;
+  bool has_location = 4;
+}
+
+message GetCourierByIdRequest {
+  string courier_id = 1;
+}
+
+message GetCourierByUserIdRequest {
+  string user_id = 1;
+}
+
+message ListCouriersRequest {
+  string status = 1;
+}
+
+message FilterAndSortCouriersRequest {
+  string status = 1;
+  string transport_type = 2;
+  bool has_min_payload_kg = 3;
+  double min_payload_kg = 4;
+  bool has_min_rating = 5;
+  double min_rating = 6;
+  string sort_field = 7;
+  string sort_direction = 8;
+  ActorContext actor = 9;
+}
+
+message UpdateCourierStatusRequest {
+  string courier_id = 1;
+  string status = 2;
+  ActorContext actor = 3;
+}
+
+message UpdateCourierLocationRequest {
+  string courier_id = 1;
+  double latitude = 2;
+  double longitude = 3;
+  ActorContext actor = 4;
+}
+
+message UpdateCourierLocationResponse {
+  bool success = 1;
+}
+
+message CourierInfo {
+  string id = 1;
+  string user_id = 2;
+  string transport_type = 3;
+  string vehicle_plate = 4;
+  double max_payload_kg = 5;
+  string current_status = 6;
+  bool has_location = 7;
+  double current_lat = 8;
+  double current_lon = 9;
+  double rating = 10;
+  int32 total_deliveries = 11;
+  string updated_at = 12;
+}
+
+message CourierResponse {
+  bool found = 1;
+  CourierInfo courier = 2;
+}
+
+message ListCouriersResponse {
+  repeated CourierInfo couriers = 1;
+}
+
+message GetPerformanceStatsRequest {
+  ActorContext actor = 1;
+}
+
+message PerformanceStatsResponse {
+  int32 total_couriers = 1;
+  int32 available_couriers = 2;
+  int32 busy_couriers = 3;
+  int32 offline_couriers = 4;
+  double average_rating = 5;
+  int32 total_delivered_count = 6;
+  CourierInfo top_performer = 7;
+  bool has_top_performer = 8;
+}

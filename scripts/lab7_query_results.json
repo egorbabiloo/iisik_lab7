@@ -1,0 +1,682 @@
+{
+  "scenario1_timeout_and_retry": {
+    "flaky_attempts_needed": 3,
+    "recovered_tariffs_count": 1,
+    "retry_events": [
+      {
+        "attempt": 1,
+        "status": "RETRY",
+        "error_type": "UNAVAILABLE",
+        "duration_ms": 4.56
+      },
+      {
+        "attempt": 2,
+        "status": "RETRY",
+        "error_type": "UNAVAILABLE",
+        "duration_ms": 1.36
+      },
+      {
+        "attempt": 3,
+        "status": "OK",
+        "error_type": null,
+        "duration_ms": 1.3
+      }
+    ],
+    "slow_attempts_bounded": 2,
+    "timeout_exception": "Upstream timeout calling tariff_service.ListActiveTariffs after 2 attempts (timeout=0.12s, correlation_id=lab7-timeout-demo): Deadline Exceeded"
+  },
+  "scenario2_redis_caching": {
+    "tariffs_query": "query GetTariffs { tariffs { id code name basePrice pricePerKg } }",
+    "tariffs_response": {
+      "data": {
+        "tariffs": [
+          {
+            "id": "7e4f1a20-3342-4f10-91ab-6b1e7c9f8001",
+            "code": "STANDARD",
+            "name": "Стандарт",
+            "basePrice": "5.0",
+            "pricePerKg": "1.5"
+          },
+          {
+            "id": "7e4f1a20-3342-4f10-91ab-6b1e7c9f8002",
+            "code": "EXPRESS",
+            "name": "Экспресс",
+            "basePrice": "10.0",
+            "pricePerKg": "2.5"
+          },
+          {
+            "id": "7e4f1a20-3342-4f10-91ab-6b1e7c9f8003",
+            "code": "OVERNIGHT",
+            "name": "Ночной экспресс",
+            "basePrice": "20.0",
+            "pricePerKg": "4.0"
+          }
+        ]
+      }
+    },
+    "tariff_miss_ms": 19.04,
+    "tariff_hit_ms": 1.42,
+    "metrics_after_miss": {
+      "hits": 0,
+      "misses": 1,
+      "sets": 1,
+      "invalidations": 0,
+      "errors": 0
+    },
+    "metrics_after_hit": {
+      "hits": 1,
+      "misses": 1,
+      "sets": 1,
+      "invalidations": 0,
+      "errors": 0
+    },
+    "analytics_query": "query AnalyticsDemo($range: DateRangeInput!) {\n          analyticsSummary(range: $range) {\n            totalShipments\n            deliveredShipments\n            totalRevenue\n            slaComplianceRate\n          }\n        }",
+    "analytics_response": {
+      "data": {
+        "analyticsSummary": {
+          "totalShipments": 0,
+          "deliveredShipments": 0,
+          "totalRevenue": "0.0",
+          "slaComplianceRate": 1.0
+        }
+      }
+    },
+    "metrics_with_analytics": {
+      "hits": 2,
+      "misses": 2,
+      "sets": 2,
+      "invalidations": 0,
+      "errors": 0
+    }
+  },
+  "scenario3_graceful_degradation": {
+    "tracking_number": "PKG-BY-2026-849201",
+    "status": "IN_TRANSIT",
+    "origin_city": "Минск",
+    "dest_city": "Брест",
+    "courier_lat": null,
+    "courier_lon": null,
+    "events_count": 3,
+    "degraded_log": {
+      "timestamp": "2026-11-22T16:18:33.108445Z",
+      "level": "WARNING",
+      "service": "gateway_bff",
+      "correlation_id": "lab7-degradation-demo",
+      "stage": "tracking.courier_location",
+      "event": "graceful_degradation",
+      "message": "Graceful degradation in tracking: CourierService unavailable (Service 'courier_service' unavailable on GetCourierLocation after 1 attempts (code=UNAVAILABLE, correlation_id=lab7-degradation-demo): failed to connect to all addresses; last error: UNKNOWN: ipv4:127.0.0.1:46503: Failed to connect to remote host: Connection refused)",
+      "target_service": "courier_service",
+      "method": "GetCourierLocation",
+      "status": "DEGRADED",
+      "error_type": "ServiceUnavailableError",
+      "error_message": "Service 'courier_service' unavailable on GetCourierLocation after 1 attempts (code=UNAVAILABLE, correlation_id=lab7-degradation-demo): failed to connect to all addresses; last error: UNKNOWN: ipv4:127.0.0.1:46503: Failed to connect to remote host: Connection refused"
+    }
+  },
+  "scenario4_kafka_dlq": {
+    "dlq_topic": "dlq.events",
+    "dlq_records_count": 2,
+    "dlq_records": [
+      {
+        "sourceTopic": "route.built",
+        "consumerGroup": "lab7-demo-dlq-worker",
+        "errorType": "JSONDecodeError",
+        "errorMessage": "Expecting property name enclosed in double quotes: line 1 column 2 (char 1)",
+        "attempts": 1,
+        "failedAt": "2026-11-22T16:18:33.112455Z",
+        "originalPayload": "{invalid-json-poison-pill"
+      },
+      {
+        "sourceTopic": "route.built",
+        "consumerGroup": "lab7-demo-dlq-worker",
+        "errorType": "ValidationError",
+        "errorMessage": "RouteBuiltEvent requires shipmentId and firstStageId",
+        "attempts": 1,
+        "failedAt": "2026-11-22T16:18:33.171566Z",
+        "originalPayload": {
+          "eventId": "ec04944e-8e0f-47cc-afc2-5fbc10afc880",
+          "eventType": "RouteBuiltEvent",
+          "payload": {
+            "shipmentId": "bad-uuid"
+          }
+        }
+      }
+    ]
+  },
+  "scenario5_e2e_logging_and_invalidation": {
+    "correlation_id": "lab7-e2e-flow-2026",
+    "create_query": "mutation CreateResilientShipment($input: CreateShipmentInput!) {\n          createShipment(input: $input) {\n            id\n            trackingNumber\n            calculatedPrice\n            currentStatus\n            route { id totalDistanceKm status }\n            activeDelivery { id status }\n          }\n        }",
+    "create_response": {
+      "data": {
+        "createShipment": {
+          "id": "9ac19e34-abea-4347-a2f8-4648e770c525",
+          "trackingNumber": "PKG-BY-2026-AFCB45",
+          "calculatedPrice": "25.5",
+          "currentStatus": "CREATED",
+          "route": {
+            "id": "944e9819-a91b-4b26-a366-7996b75f9716",
+            "totalDistanceKm": 325.06,
+            "status": "ACTIVE"
+          },
+          "activeDelivery": {
+            "id": "9acf0e6a-9132-4bc2-8e87-d8ba7a4a8925",
+            "status": "PENDING_ASSIGNMENT"
+          }
+        }
+      }
+    },
+    "complete_response": {
+      "data": {
+        "verifyAndCompleteDelivery": {
+          "id": "9acf0e6a-9132-4bc2-8e87-d8ba7a4a8925",
+          "status": "DELIVERED",
+          "actualDeliveredAt": "2026-11-22T19:18:33.436543+03:00"
+        }
+      }
+    },
+    "final_cache_metrics": {
+      "hits": 4,
+      "misses": 3,
+      "sets": 3,
+      "invalidations": 2,
+      "errors": 0
+    },
+    "services_traced": [
+      "analytics_service",
+      "delivery_service",
+      "gateway_bff",
+      "kafka_producer",
+      "notification_service",
+      "route_service",
+      "shipment_service"
+    ],
+    "trace_logs": [
+      {
+        "timestamp": "2026-11-22T16:18:33.236245Z",
+        "level": "INFO",
+        "service": "gateway_bff",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "auth.verify_token",
+        "event": "http.call",
+        "message": "HTTP auth_service.verify_token -> 200",
+        "target_service": "auth_service",
+        "method": "verify_token",
+        "attempt": 1,
+        "duration_ms": 7.84,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.243059Z",
+        "level": "INFO",
+        "service": "shipment_service",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "CreateShipment.CalculatePrice",
+        "event": "grpc.call",
+        "message": "gRPC tariff_service.CalculatePrice succeeded (attempt 1/3)",
+        "target_service": "tariff_service",
+        "method": "CalculatePrice",
+        "attempt": 1,
+        "duration_ms": 4.07,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.260991Z",
+        "level": "INFO",
+        "service": "shipment_service",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "kafka.produce",
+        "event": "kafka.produce",
+        "message": "Kafka published ShipmentCreatedEvent to 'shipment.created'",
+        "target_service": "kafka",
+        "topic": "shipment.created",
+        "attempt": 1,
+        "duration_ms": 2.13,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.264550Z",
+        "level": "INFO",
+        "service": "gateway_bff",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "createShipment.rpc",
+        "event": "grpc.call",
+        "message": "gRPC shipment_service.CreateShipment succeeded (attempt 1/3)",
+        "target_service": "shipment_service",
+        "method": "CreateShipment",
+        "attempt": 1,
+        "duration_ms": 26.63,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.268756Z",
+        "level": "INFO",
+        "service": "gateway_bff",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "cache.invalidate",
+        "event": "redis.invalidate",
+        "message": "Redis cache INVALIDATE pattern cache:analytics:summary:* (1 keys)",
+        "target_service": "redis",
+        "status": "CACHE_INVALIDATED",
+        "cache_key": "cache:analytics:summary:*"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.276118Z",
+        "level": "INFO",
+        "service": "analytics_service",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "kafka.consume.shipment.created",
+        "event": "kafka.consume",
+        "message": "Kafka consumed ShipmentCreatedEvent from 'shipment.created'",
+        "topic": "shipment.created",
+        "attempt": 1,
+        "duration_ms": 13.31,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.277770Z",
+        "level": "INFO",
+        "service": "notification_service",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "kafka.consume.shipment.created",
+        "event": "kafka.consume",
+        "message": "Kafka consumed ShipmentCreatedEvent from 'shipment.created'",
+        "topic": "shipment.created",
+        "attempt": 1,
+        "duration_ms": 16.07,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.283991Z",
+        "level": "INFO",
+        "service": "gateway_bff",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "route_service.GetRouteByShipmentId",
+        "event": "grpc.call",
+        "message": "gRPC route_service.GetRouteByShipmentId succeeded (attempt 1/3)",
+        "target_service": "route_service",
+        "method": "GetRouteByShipmentId",
+        "attempt": 1,
+        "duration_ms": 13.71,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.289695Z",
+        "level": "INFO",
+        "service": "gateway_bff",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "delivery_service.GetDeliveryByShipment",
+        "event": "grpc.call",
+        "message": "gRPC delivery_service.GetDeliveryByShipment succeeded (attempt 1/3)",
+        "target_service": "delivery_service",
+        "method": "GetDeliveryByShipment",
+        "attempt": 1,
+        "duration_ms": 4.7,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.303145Z",
+        "level": "INFO",
+        "service": "kafka_producer",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "kafka.produce",
+        "event": "kafka.produce",
+        "message": "Kafka published RouteBuiltEvent to 'route.built'",
+        "target_service": "kafka",
+        "topic": "route.built",
+        "attempt": 1,
+        "duration_ms": 2.2,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.303276Z",
+        "level": "INFO",
+        "service": "route_service",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "kafka.consume.shipment.created",
+        "event": "kafka.consume",
+        "message": "Kafka consumed ShipmentCreatedEvent from 'shipment.created'",
+        "topic": "shipment.created",
+        "attempt": 1,
+        "duration_ms": 41.14,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.312489Z",
+        "level": "INFO",
+        "service": "delivery_service",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "kafka.consume.route.built",
+        "event": "kafka.consume",
+        "message": "Kafka consumed RouteBuiltEvent from 'route.built'",
+        "topic": "route.built",
+        "attempt": 1,
+        "duration_ms": 8.99,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.340843Z",
+        "level": "INFO",
+        "service": "gateway_bff",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "cache.lookup",
+        "event": "redis.cache",
+        "message": "Redis cache HIT: cache:route:shipment:9ac19e34-abea-4347-a2f8-4648e770c525",
+        "target_service": "redis",
+        "status": "CACHE_HIT",
+        "cache_key": "cache:route:shipment:9ac19e34-abea-4347-a2f8-4648e770c525"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.345627Z",
+        "level": "INFO",
+        "service": "gateway_bff",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "delivery_service.GetDeliveryByShipment",
+        "event": "grpc.call",
+        "message": "gRPC delivery_service.GetDeliveryByShipment succeeded (attempt 1/3)",
+        "target_service": "delivery_service",
+        "method": "GetDeliveryByShipment",
+        "attempt": 1,
+        "duration_ms": 4.42,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.346528Z",
+        "level": "INFO",
+        "service": "gateway_bff",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "cache.lookup",
+        "event": "redis.cache",
+        "message": "Redis cache HIT: cache:route:shipment:9ac19e34-abea-4347-a2f8-4648e770c525",
+        "target_service": "redis",
+        "status": "CACHE_HIT",
+        "cache_key": "cache:route:shipment:9ac19e34-abea-4347-a2f8-4648e770c525"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.350581Z",
+        "level": "INFO",
+        "service": "gateway_bff",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "delivery_service.GetDeliveryByShipment",
+        "event": "grpc.call",
+        "message": "gRPC delivery_service.GetDeliveryByShipment succeeded (attempt 1/3)",
+        "target_service": "delivery_service",
+        "method": "GetDeliveryByShipment",
+        "attempt": 1,
+        "duration_ms": 3.75,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.359053Z",
+        "level": "INFO",
+        "service": "gateway_bff",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "auth.verify_token",
+        "event": "http.call",
+        "message": "HTTP auth_service.verify_token -> 200",
+        "target_service": "auth_service",
+        "method": "verify_token",
+        "attempt": 1,
+        "duration_ms": 7.98,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.371157Z",
+        "level": "INFO",
+        "service": "delivery_service",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "shipment_service.GetShipmentById",
+        "event": "grpc.call",
+        "message": "gRPC shipment_service.GetShipmentById succeeded (attempt 1/3)",
+        "target_service": "shipment_service",
+        "method": "GetShipmentById",
+        "attempt": 1,
+        "duration_ms": 5.63,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.376620Z",
+        "level": "INFO",
+        "service": "delivery_service",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "courier_service.CheckCourierAvailability",
+        "event": "grpc.call",
+        "message": "gRPC courier_service.CheckCourierAvailability succeeded (attempt 1/3)",
+        "target_service": "courier_service",
+        "method": "CheckCourierAvailability",
+        "attempt": 1,
+        "duration_ms": 5.15,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.396327Z",
+        "level": "INFO",
+        "service": "delivery_service",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "courier_service.SetCourierBusy",
+        "event": "grpc.call",
+        "message": "gRPC courier_service.SetCourierBusy succeeded (attempt 1/3)",
+        "target_service": "courier_service",
+        "method": "SetCourierBusy",
+        "attempt": 1,
+        "duration_ms": 9.46,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.406782Z",
+        "level": "INFO",
+        "service": "delivery_service",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "shipment_service.UpdateShipmentStatus",
+        "event": "grpc.call",
+        "message": "gRPC shipment_service.UpdateShipmentStatus succeeded (attempt 1/3)",
+        "target_service": "shipment_service",
+        "method": "UpdateShipmentStatus",
+        "attempt": 1,
+        "duration_ms": 10.2,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.410124Z",
+        "level": "INFO",
+        "service": "delivery_service",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "kafka.produce",
+        "event": "kafka.produce",
+        "message": "Kafka published DeliveryAssignedEvent to 'delivery.assigned'",
+        "target_service": "kafka",
+        "topic": "delivery.assigned",
+        "attempt": 1,
+        "duration_ms": 2.99,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.411797Z",
+        "level": "INFO",
+        "service": "gateway_bff",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "delivery_service.AssignCourier",
+        "event": "grpc.call",
+        "message": "gRPC delivery_service.AssignCourier succeeded (attempt 1/3)",
+        "target_service": "delivery_service",
+        "method": "AssignCourier",
+        "attempt": 1,
+        "duration_ms": 49.73,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.413127Z",
+        "level": "INFO",
+        "service": "gateway_bff",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "cache.invalidate",
+        "event": "redis.invalidate",
+        "message": "Redis cache INVALIDATE: cache:route:shipment:9ac19e34-abea-4347-a2f8-4648e770c525",
+        "target_service": "redis",
+        "status": "CACHE_INVALIDATED",
+        "cache_key": "cache:route:shipment:9ac19e34-abea-4347-a2f8-4648e770c525"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.421212Z",
+        "level": "INFO",
+        "service": "notification_service",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "kafka.consume.delivery.assigned",
+        "event": "kafka.consume",
+        "message": "Kafka consumed DeliveryAssignedEvent from 'delivery.assigned'",
+        "topic": "delivery.assigned",
+        "attempt": 1,
+        "duration_ms": 10.51,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.422754Z",
+        "level": "INFO",
+        "service": "analytics_service",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "kafka.consume.delivery.assigned",
+        "event": "kafka.consume",
+        "message": "Kafka consumed DeliveryAssignedEvent from 'delivery.assigned'",
+        "topic": "delivery.assigned",
+        "attempt": 1,
+        "duration_ms": 11.55,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.426159Z",
+        "level": "INFO",
+        "service": "gateway_bff",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "auth.verify_token",
+        "event": "http.call",
+        "message": "HTTP auth_service.verify_token -> 200",
+        "target_service": "auth_service",
+        "method": "verify_token",
+        "attempt": 1,
+        "duration_ms": 11.55,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.434662Z",
+        "level": "INFO",
+        "service": "delivery_service",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "courier_service.GetCourierByUserId",
+        "event": "grpc.call",
+        "message": "gRPC courier_service.GetCourierByUserId succeeded (attempt 1/3)",
+        "target_service": "courier_service",
+        "method": "GetCourierByUserId",
+        "attempt": 1,
+        "duration_ms": 3.47,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.460600Z",
+        "level": "INFO",
+        "service": "delivery_service",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "shipment_service.UpdateShipmentStatus",
+        "event": "grpc.call",
+        "message": "gRPC shipment_service.UpdateShipmentStatus succeeded (attempt 1/3)",
+        "target_service": "shipment_service",
+        "method": "UpdateShipmentStatus",
+        "attempt": 1,
+        "duration_ms": 8.33,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.474293Z",
+        "level": "INFO",
+        "service": "delivery_service",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "courier_service.ReleaseCourier",
+        "event": "grpc.call",
+        "message": "gRPC courier_service.ReleaseCourier succeeded (attempt 1/3)",
+        "target_service": "courier_service",
+        "method": "ReleaseCourier",
+        "attempt": 1,
+        "duration_ms": 13.41,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.478508Z",
+        "level": "INFO",
+        "service": "delivery_service",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "shipment_service.GetShipmentById",
+        "event": "grpc.call",
+        "message": "gRPC shipment_service.GetShipmentById succeeded (attempt 1/3)",
+        "target_service": "shipment_service",
+        "method": "GetShipmentById",
+        "attempt": 1,
+        "duration_ms": 3.94,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.481012Z",
+        "level": "INFO",
+        "service": "delivery_service",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "kafka.produce",
+        "event": "kafka.produce",
+        "message": "Kafka published DeliveryCompletedEvent to 'delivery.completed'",
+        "target_service": "kafka",
+        "topic": "delivery.completed",
+        "attempt": 1,
+        "duration_ms": 2.3,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.482539Z",
+        "level": "INFO",
+        "service": "gateway_bff",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "delivery_service.VerifyDeliveryCode",
+        "event": "grpc.call",
+        "message": "gRPC delivery_service.VerifyDeliveryCode succeeded (attempt 1/3)",
+        "target_service": "delivery_service",
+        "method": "VerifyDeliveryCode",
+        "attempt": 1,
+        "duration_ms": 54.89,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.490625Z",
+        "level": "INFO",
+        "service": "notification_service",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "kafka.consume.delivery.completed",
+        "event": "kafka.consume",
+        "message": "Kafka consumed DeliveryCompletedEvent from 'delivery.completed'",
+        "topic": "delivery.completed",
+        "attempt": 1,
+        "duration_ms": 8.66,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.494198Z",
+        "level": "INFO",
+        "service": "analytics_service",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "kafka.consume.delivery.completed",
+        "event": "kafka.consume",
+        "message": "Kafka consumed DeliveryCompletedEvent from 'delivery.completed'",
+        "topic": "delivery.completed",
+        "attempt": 1,
+        "duration_ms": 9.51,
+        "status": "OK"
+      },
+      {
+        "timestamp": "2026-11-22T16:18:33.510556Z",
+        "level": "INFO",
+        "service": "route_service",
+        "correlation_id": "lab7-e2e-flow-2026",
+        "stage": "kafka.consume.delivery.completed",
+        "event": "kafka.consume",
+        "message": "Kafka consumed DeliveryCompletedEvent from 'delivery.completed'",
+        "topic": "delivery.completed",
+        "attempt": 1,
+        "duration_ms": 29.07,
+        "status": "OK"
+      }
+    ]
+  }
+}

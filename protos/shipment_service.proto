@@ -1,0 +1,192 @@
+syntax = "proto3";
+
+package delivery.shipment.v1;
+
+service ShipmentService {
+  // Выгрузка реквизитов отправления по трек-номеру
+  rpc GetShipmentByTracking(GetShipmentRequest) returns (ShipmentResponse);
+
+  // Актуализация агрегированного статуса посылки
+  rpc UpdateShipmentStatus(UpdateStatusRequest) returns (StatusResponse);
+
+  // Дополнительные RPC для шлюза и межсервисного взаимодействия
+  rpc GetShipmentById(GetShipmentByIdRequest) returns (ShipmentResponse);
+  rpc CreateShipment(CreateShipmentRequest) returns (ShipmentResponse);
+  rpc CancelShipment(CancelShipmentRequest) returns (CancelShipmentResponse);
+  rpc GetClientShipments(GetClientShipmentsRequest) returns (ShipmentConnectionResponse);
+  rpc FilterAndSortShipments(FilterAndSortShipmentsRequest) returns (ShipmentConnectionResponse);
+  rpc GetShipmentStats(GetShipmentStatsRequest) returns (ShipmentStatsResponse);
+  rpc GetStatusHistory(GetStatusHistoryRequest) returns (GetStatusHistoryResponse);
+}
+
+message ShipmentActorContext {
+  string user_id = 1;
+  string email = 2;
+  string role = 3;
+  string session_id = 4;
+  string account_status = 5;
+}
+
+message GetShipmentRequest {
+  string tracking_number = 1;
+  ShipmentActorContext actor = 2;
+}
+
+message GetShipmentByIdRequest {
+  string shipment_id = 1;
+  ShipmentActorContext actor = 2;
+}
+
+message ShipmentResponse {
+  string shipment_id = 1;
+  string tracking_number = 2;
+  string client_id = 3;
+  string current_status = 4;
+  string origin_city = 5;
+  string origin_address = 6;
+  string dest_city = 7;
+  string dest_address = 8;
+  double weight_kg = 9;
+  double calculated_price = 10;
+  string tariff_id = 11;
+  double length_cm = 12;
+  double width_cm = 13;
+  double height_cm = 14;
+  double origin_lat = 15;
+  double origin_lon = 16;
+  double dest_lat = 17;
+  double dest_lon = 18;
+  string recipient_name = 19;
+  string recipient_phone = 20;
+  string created_at = 21;
+  string updated_at = 22;
+  bool found = 23;
+}
+
+message UpdateStatusRequest {
+  string shipment_id = 1;
+  string new_status = 2;
+  string comment = 3;
+}
+
+message StatusResponse {
+  string shipment_id = 1;
+  bool success = 2;
+}
+
+message CreateShipmentRequest {
+  string tariff_id = 1;
+  double weight_kg = 2;
+  double length_cm = 3;
+  double width_cm = 4;
+  double height_cm = 5;
+  string origin_city = 6;
+  string origin_address = 7;
+  double origin_lat = 8;
+  double origin_lon = 9;
+  string dest_city = 10;
+  string dest_address = 11;
+  double dest_lat = 12;
+  double dest_lon = 13;
+  string recipient_name = 14;
+  string recipient_phone = 15;
+  ShipmentActorContext actor = 16;
+}
+
+message CancelShipmentRequest {
+  string tracking_number = 1;
+  string reason = 2;
+  ShipmentActorContext actor = 3;
+}
+
+message CancelShipmentResponse {
+  bool success = 1;
+}
+
+message GetClientShipmentsRequest {
+  string client_id = 1;
+  int32 limit = 2;
+  int32 offset = 3;
+}
+
+message ShipmentFilter {
+  repeated string status = 1;
+  string origin_city = 2;
+  string dest_city = 3;
+  string tariff_id = 4;
+  string date_from = 5;
+  string date_to = 6;
+  bool has_min_price = 7;
+  double min_price = 8;
+  bool has_max_price = 9;
+  double max_price = 10;
+  bool has_min_weight = 11;
+  double min_weight = 12;
+  bool has_max_weight = 13;
+  double max_weight = 14;
+  string search_query = 15;
+}
+
+message FilterAndSortShipmentsRequest {
+  ShipmentFilter filter = 1;
+  string sort_field = 2;
+  string sort_direction = 3;
+  int32 limit = 4;
+  int32 offset = 5;
+  ShipmentActorContext actor = 6;
+}
+
+message ShipmentConnectionResponse {
+  repeated ShipmentResponse items = 1;
+  int32 total_count = 2;
+}
+
+message GetShipmentStatsRequest {
+  ShipmentFilter filter = 1;
+  ShipmentActorContext actor = 2;
+}
+
+message StatusCountItem {
+  string status = 1;
+  int32 count = 2;
+}
+
+message CityRevenueStatsItem {
+  string city = 1;
+  int32 shipment_count = 2;
+  double total_revenue = 3;
+}
+
+message TariffUsageStatsItem {
+  string tariff_name = 1;
+  int32 count = 2;
+  double revenue = 3;
+}
+
+message ShipmentStatsResponse {
+  int32 total_count = 1;
+  double total_revenue = 2;
+  double average_price = 3;
+  double min_price = 4;
+  double max_price = 5;
+  double average_weight = 6;
+  repeated StatusCountItem status_breakdown = 7;
+  repeated CityRevenueStatsItem city_breakdown = 8;
+  repeated TariffUsageStatsItem tariff_breakdown = 9;
+}
+
+message GetStatusHistoryRequest {
+  string shipment_id = 1;
+}
+
+message StatusHistoryItem {
+  string id = 1;
+  string shipment_id = 2;
+  string status = 3;
+  string comment = 4;
+  string changed_at = 5;
+}
+
+message GetStatusHistoryResponse {
+  repeated StatusHistoryItem history = 1;
+}

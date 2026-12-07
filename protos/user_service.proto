@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+package delivery.user.v1;
+
+service UserService {
+  // Получение краткого профиля пользователя по его ID
+  rpc GetUserById(GetUserByIdRequest) returns (UserResponse);
+
+  // Валидация JWT Access Token и извлечение ролей для GraphQL Gateway
+  rpc ValidateToken(ValidateTokenRequest) returns (ValidateTokenResponse);
+
+  // Получение профиля пользователя по email
+  rpc GetUserByEmail(GetUserByEmailRequest) returns (UserResponse);
+
+  // Получение списка пользователей
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
+}
+
+message GetUserByIdRequest {
+  string user_id = 1;
+}
+
+message GetUserByEmailRequest {
+  string email = 1;
+}
+
+message ListUsersRequest {
+  int32 skip = 1;
+  int32 limit = 2;
+}
+
+message ValidateTokenRequest {
+  string access_token = 1;
+}
+
+message ValidateTokenResponse {
+  bool is_valid = 1;
+  string user_id = 2;
+  string email = 3;
+  string role = 4; // ROLE_CLIENT, ROLE_COURIER, ROLE_ADMIN
+  string error_message = 5;
+  string session_id = 6;
+  string account_status = 7;
+}
+
+message UserResponse {
+  string user_id = 1;
+  string email = 2;
+  string phone = 3;
+  string first_name = 4;
+  string last_name = 5;
+  string role = 6;
+  string account_status = 7;
+  string created_at = 8;
+  bool found = 9;
+}
+
+message ListUsersResponse {
+  repeated UserResponse users = 1;
+}

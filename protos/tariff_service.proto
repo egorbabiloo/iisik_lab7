@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+package delivery.tariff.v1;
+
+service TariffService {
+  // Калькуляция стоимости доставки при оформлении заказа
+  rpc CalculatePrice(CalculatePriceRequest) returns (CalculatePriceResponse);
+
+  // Выгрузка списка активных тарифов
+  rpc ListActiveTariffs(ListActiveTariffsRequest) returns (ListActiveTariffsResponse);
+
+  // Получение тарифа по ID
+  rpc GetTariffById(GetTariffByIdRequest) returns (TariffDetailResponse);
+}
+
+message CalculatePriceRequest {
+  string tariff_id = 1;
+  double weight_kg = 2;
+  double distance_km = 3;
+  string origin_city = 4;
+  string dest_city = 5;
+}
+
+message CalculatePriceResponse {
+  string tariff_id = 1;
+  string tariff_name = 2;
+  double base_price = 3;
+  double weight_price = 4;
+  double distance_price = 5;
+  double total_price = 6;
+  int32 estimated_delivery_days = 7;
+  double estimated_distance_km = 8;
+}
+
+message ListActiveTariffsRequest {}
+
+message GetTariffByIdRequest {
+  string tariff_id = 1;
+}
+
+message TariffItem {
+  string tariff_id = 1;
+  string code = 2;
+  string name = 3;
+  double base_price = 4;
+  double price_per_kg = 5;
+  double price_per_km = 6;
+  int32 max_delivery_days = 7;
+  string description = 8;
+  double urgency_multiplier = 9;
+  bool is_active = 10;
+}
+
+message TariffDetailResponse {
+  bool found = 1;
+  TariffItem tariff = 2;
+}
+
+message ListActiveTariffsResponse {
+  repeated TariffItem tariffs = 1;
+}

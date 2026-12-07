@@ -1,0 +1,128 @@
+syntax = "proto3";
+
+package delivery.delivery.v1;
+
+service DeliveryService {
+  // Создание курьерского задания на этапе
+  rpc CreateDeliveryTask(CreateDeliveryTaskRequest) returns (DeliveryTaskResponse);
+
+  // Получение активной доставки по отправлению
+  rpc GetDeliveryByShipment(GetDeliveryByShipmentRequest) returns (DeliveryTaskResponse);
+
+  // Верификация 4/6-значного OTP-кода подтверждения вручения
+  rpc VerifyDeliveryCode(VerifyDeliveryCodeRequest) returns (VerifyDeliveryCodeResponse);
+
+  // Дополнительные RPC для полного бизнес-потока и шлюза
+  rpc GetDeliveryById(GetDeliveryByIdRequest) returns (DeliveryTaskResponse);
+  rpc ListDeliveriesByCourier(ListDeliveriesByCourierRequest) returns (ListDeliveriesResponse);
+  rpc GetCheckpointsByDelivery(GetCheckpointsByDeliveryRequest) returns (ListCheckpointsResponse);
+  rpc GetCheckpointsForShipment(GetCheckpointsForShipmentRequest) returns (ListCheckpointsResponse);
+  rpc AssignCourier(AssignCourierRequest) returns (DeliveryTaskResponse);
+  rpc UpdateCheckpoint(UpdateCheckpointRequest) returns (CheckpointInfo);
+  rpc CancelDeliveryForShipment(CancelDeliveryForShipmentRequest) returns (CancelDeliveryResponse);
+}
+
+message DeliveryActorContext {
+  string user_id = 1;
+  string email = 2;
+  string role = 3;
+  string session_id = 4;
+  string account_status = 5;
+}
+
+message CreateDeliveryTaskRequest {
+  string shipment_id = 1;
+  string route_stage_id = 2;
+  string delivery_type = 3;
+  string window_start = 4;
+  string window_end = 5;
+  string otp_code_hash = 6;
+}
+
+message CheckpointInfo {
+  string id = 1;
+  string status = 2;
+  string recorded_at = 3;
+  string location_name = 4;
+  string notes = 5;
+}
+
+message DeliveryTaskResponse {
+  string delivery_id = 1;
+  string shipment_id = 2;
+  string courier_id = 3;
+  string status = 4;
+  string route_stage_id = 5;
+  string delivery_type = 6;
+  string window_start = 7;
+  string window_end = 8;
+  string actual_delivered_at = 9;
+  repeated CheckpointInfo checkpoints = 10;
+  bool found = 11;
+}
+
+message GetDeliveryByShipmentRequest {
+  string shipment_id = 1;
+}
+
+message GetDeliveryByIdRequest {
+  string delivery_id = 1;
+}
+
+message ListDeliveriesByCourierRequest {
+  string courier_id = 1;
+  string status = 2;
+  DeliveryActorContext actor = 3;
+}
+
+message ListDeliveriesResponse {
+  repeated DeliveryTaskResponse deliveries = 1;
+}
+
+message GetCheckpointsByDeliveryRequest {
+  string delivery_id = 1;
+}
+
+message GetCheckpointsForShipmentRequest {
+  string shipment_id = 1;
+}
+
+message ListCheckpointsResponse {
+  repeated CheckpointInfo checkpoints = 1;
+}
+
+message AssignCourierRequest {
+  string delivery_id = 1;
+  string courier_id = 2;
+  DeliveryActorContext actor = 3;
+}
+
+message UpdateCheckpointRequest {
+  string delivery_id = 1;
+  string status = 2;
+  string location_name = 3;
+  string notes = 4;
+  DeliveryActorContext actor = 5;
+}
+
+message VerifyDeliveryCodeRequest {
+  string delivery_id = 1;
+  string plain_otp_code = 2;
+  DeliveryActorContext actor = 3;
+}
+
+message VerifyDeliveryCodeResponse {
+  string delivery_id = 1;
+  bool is_verified = 2;
+  string error_message = 3;
+  DeliveryTaskResponse delivery = 4;
+}
+
+message CancelDeliveryForShipmentRequest {
+  string shipment_id = 1;
+}
+
+message CancelDeliveryResponse {
+  bool cancelled = 1;
+  string courier_id = 2;
+}
